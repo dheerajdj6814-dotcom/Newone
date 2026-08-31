@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>18 Tulips for Kannamma</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FAF6EE;
+            --text-main: #333333;
+            --tulip-dark: #C64B70;
+            --tulip-light: #FFB3C6;
+            --tulip-mid: #F17C9B;
+            --stem-green: #8A9A73;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Playfair Display', serif;
+            height: 100vh;
+            height: 100dvh; 
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            transition: background-color 2.5s ease-in-out, color 2.5s ease-in-out;
+            padding: 15px 10px;
+        }
+
+        body::before {
+            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.05"/></svg>');
+            pointer-events: none; z-index: 100; transition: opacity 2.5s;
+        }
+
+        body.blackout { background-color: #050505; color: #FDFBF7; }
+        body.blackout::before { opacity: 0; }
+
+        .handwritten { font-family: 'Dancing Script', cursive; line-height: 1.4; text-shadow: 1px 1px 2px rgba(255,255,255,0.8); }
+        body.blackout .handwritten { text-shadow: 1px 1px 4px rgba(0,0,0,0.8); }
+
+        .fade-in { opacity: 0; animation: fadeIn 2s forwards; }
+        .delay-1 { animation-delay: 2s; }
+        .delay-2 { animation-delay: 4.5s; }
+        .delay-3 { animation-delay: 7s; }
+        .delay-4 { animation-delay: 9.5s; }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px; text-align: center; opacity: 0; pointer-events: none;
+            transition: opacity 1.5s ease; z-index: 20;
+        }
+        .screen.active { opacity: 1; pointer-events: auto; }
+
+        /* STRICT LAYOUT FOR SCENE 3 TO PREVENT OVERLAPS */
+        #scene-messages {
+            justify-content: flex-start; /* Aligns content from top down */
+            padding-top: 5vh;
+            padding-bottom: 140px; /* Crucial: Leaves empty space at bottom for the tray */
+        }
+        
+        #msg-counter {
+            margin-bottom: 15px;
+        }
+
+        #active-tulip-container {
+            height: 180px; width: 100%; display: flex; justify-content: center; align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .msg-container { 
+            flex-grow: 1; /* Takes available middle space */
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            width: 95%; max-width: 400px;
+        }
+
+        button {
+            background: rgba(255,255,255,0.95); border: 1px solid var(--tulip-dark);
+            color: var(--tulip-dark); padding: 12px 28px; border-radius: 30px;
+            font-family: 'Playfair Display', serif; font-size: 1.1rem; cursor: pointer;
+            margin-top: 15px; transition: all 0.3s; letter-spacing: 1px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); pointer-events: auto; z-index: 99;
+        }
+        button:hover { background: var(--tulip-dark); color: white; }
+
+        /* TULIP STYLING */
+        .tulip-svg { 
+            width: 100px; height: 160px; overflow: visible; cursor: pointer; 
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            filter: drop-shadow(0px 5px 5px rgba(0,0,0,0.2));
+            pointer-events: auto;
+        }
+        .tulip-svg .petal { transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1); transform-origin: 50% 60px; }
+        .tulip-svg .leaf { opacity: 0; transition: all 1.5s ease; transform-origin: bottom center; }
+        
+        .is-bud .petal-left { transform: rotate(10deg) scale(0.9); }
+        .is-bud .petal-right { transform: rotate(-10deg) scale(0.9); }
+        .is-bud .petal-front { transform: scale(0.9) translateY(5px); }
+        
+        .is-bloom .petal-left { transform: rotate(-16deg) scale(1.05); }
+        .is-bloom .petal-right { transform: rotate(16deg) scale(1.05); }
+        .is-bloom .petal-front { transform: scale(1.1) translateY(2px); }
+        .is-bloom .leaf { opacity: 1; transform: scale(1) rotate(0deg); }
+
+        @keyframes heartbeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+        .effect-heartbeat .tulip-svg { animation: heartbeat 1.2s infinite; }
+        
+        @keyframes wiggle { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(6deg); } 75% { transform: rotate(-6deg); } }
+        .effect-wiggle .tulip-svg { animation: wiggle 2s infinite; }
+
+        /* COMPACT BOTTOM TRAY (Kept strictly at bottom edge) */
+        #bouquet-tray {
+            position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+            width: 100%; display: flex; justify-content: center; align-items: flex-end;
+            z-index: 5; pointer-events: none; transition: opacity 1s ease;
+        }
+        .mini-tulip {
+            position: relative; width: 26px; height: 70px; margin: 0 -8px; /* Tightly clustered */
+            opacity: 0; transform-origin: bottom center;
+            animation: growMini 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .mini-tulip .tulip-svg { width: 100%; height: 100%; filter: drop-shadow(0px 2px 2px rgba(0,0,0,0.3)); }
+        
+        @keyframes growMini {
+            0% { opacity: 0; transform: translateY(40px) scale(0.5); }
+            100% { opacity: 1; transform: translateY(var(--dy)) rotate(var(--rot)) scale(1); }
+        }
+
+        /* GRAND FINALE BOUQUET */
+        #grand-bouquet-wrapper {
+            position: absolute; bottom: 10px; left: 50%;
+            transform: translateX(-50%) scale(0);
+            width: 320px; height: 350px;
+            z-index: 30; pointer-events: none; opacity: 0;
+            transition: all 2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        body.finale-mode #grand-bouquet-wrapper {
+            transform: translateX(-50%) scale(1.05);
+            opacity: 1;
+        }
+        body.finale-mode #bouquet-tray {
+            opacity: 0; pointer-events: none;
+        }
+
+        .particle { position: absolute; pointer-events: none; animation: floatDown 6s linear forwards; font-size: 1.2rem; z-index: 100; }
+        @keyframes floatDown { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(120vh) rotate(360deg); opacity: 0; } }
+
+        .counter { font-size: 1rem; color: #888; letter-spacing: 2px; font-weight: bold; }
+        .fake-sub { background: #f1f1f1; border: none; padding: 8px 16px; border-radius: 20px; color: #ff0000; font-weight: bold; font-family: sans-serif; margin-top: 10px; }
+
+        .finale-text-layer {
+            position: absolute; top: 8%; width: 100%; text-align: center; padding: 0 15px;
+            opacity: 0; pointer-events: none; transition: opacity 1s ease-in-out; z-index: 40;
+        }
+        .finale-text-layer.active { opacity: 1; }
+
+        #secret-tulip { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 2s; z-index: 99; }
+    </style>
+</head>
+<body>
+
+    <svg width="0" height="0" style="position:absolute;">
+        <defs>
+            <radialGradient id="petal-dark" cx="50%" cy="80%" r="80%">
+                <stop offset="0%" stop-color="#9E3050" />
+                <stop offset="100%" stop-color="#D75A7B" />
+            </radialGradient>
+            <linearGradient id="petal-light" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFD1DC" />
+                <stop offset="50%" stop-color="#FFB3C6" />
+                <stop offset="100%" stop-color="#C64B70" />
+            </linearGradient>
+            <linearGradient id="stem-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#3A4D23" />
+                <stop offset="50%" stop-color="#6F8851" />
+                <stop offset="100%" stop-color="#2D3A1B" />
+            </linearGradient>
+            <linearGradient id="skin-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#E8B496" />
+                <stop offset="100%" stop-color="#C58461" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div id="scene-opening" class="screen active">
+        <h1 class="handwritten fade-in" style="font-size: 3rem; margin-bottom: 10px;">Kannamma…</h1>
+        <p class="fade-in delay-1" style="font-size: 1.2rem; margin-bottom: 8px;">I made something for you today. ✨</p>
+        <p class="fade-in delay-2" style="font-size: 1.2rem; margin-bottom: 8px;">18 little messages.</p>
+        <p class="fade-in delay-3" style="font-style: italic; color: #777;">Because apparently… one message isn't enough when it's you. 🫠❤️</p>
+        <button class="fade-in delay-4" onclick="goToRule()">START BLOOMING 🌷</button>
+    </div>
+
+    <div id="scene-rule" class="screen">
+        <p style="font-size: 1.8rem; color: var(--tulip-dark); margin-bottom: 15px;" class="handwritten">One tulip for every little thing<br>my heart wants to tell you.</p>
+        <p style="font-size: 1.1rem; color:#555; margin-bottom: 15px;">Tap the flower. 🌷</p>
+        <div onclick="startMessages()">
+            <svg class="tulip-svg is-bud" viewBox="0 0 100 160">
+                <path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <path class="leaf" d="M50,140 Q15,100 30,60 Q40,90 50,120" fill="url(#stem-grad)" />
+                <path class="leaf" d="M50,150 Q85,110 70,70 Q60,100 50,130" fill="url(#stem-grad)" />
+                <path class="petal petal-center" d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/>
+                <path class="petal petal-left" d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/>
+                <path class="petal petal-right" d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/>
+                <path class="petal petal-front" d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/>
+            </svg>
+        </div>
+    </div>
+
+    <div id="scene-messages" class="screen">
+        <div class="counter" id="msg-counter">01 / 18</div>
+        <div id="active-tulip-container" onclick="bloomTulip()"></div>
+        <div class="msg-container">
+            <p id="msg-text" class="handwritten" style="font-size: 1.9rem; opacity: 0; transition: opacity 1s;"></p>
+            <div id="msg-extra" style="margin-top: 5px;"></div>
+        </div>
+        <button id="next-btn" style="opacity: 0; pointer-events: none; transition: opacity 1s; margin-top: 10px;" onclick="nextMessage()">NEXT TULIP →</button>
+    </div>
+
+    <!-- PROTECTED BOTTOM TRAY (Will NEVER overlap text) -->
+    <div id="bouquet-tray"></div>
+
+    <div id="finale-text-1" class="finale-text-layer handwritten" style="font-size: 2.2rem;">
+        Nuvvey okko flower ni<br>tap chesi grow chesav... 🌷
+    </div>
+    <div id="finale-text-2" class="finale-text-layer handwritten" style="font-size: 2rem;">
+        Na messages (my heart) tho<br>ee beautiful bouquet ni create chesav. 🥹❤️
+    </div>
+    <div id="finale-text-3" class="finale-text-layer handwritten" style="font-size: 2.3rem; color: var(--tulip-light);">
+        Take this beautiful bouquet,<br>my Kannamma. 💐
+    </div>
+    <div id="finale-text-4" class="finale-text-layer" style="top: 10%;">
+        <p class="handwritten" style="font-size: 2.6rem; color: var(--tulip-mid);">Happy “18 messages” day! ❤️</p>
+        <p style="margin-top: 10px; font-weight: 600; letter-spacing: 2px; font-size: 0.85rem; color:#EEE;">I LOVE YOU.<br>TODAY. TOMORROW. LYF TYM. ♾️</p>
+    </div>
+
+    <div id="scene-secret" class="screen" style="background-color: #050505; color: #FDFBF7;">
+        <p class="fade-in handwritten" style="font-size: 3rem; color: var(--tulip-light); margin-bottom: 15px;">P.S. 👀</p>
+        <p class="fade-in delay-1" style="font-size: 1.2rem; margin-bottom: 8px;">18 tulips were enough for today…</p>
+        <p class="fade-in delay-2" style="font-size: 1.2rem; margin-bottom: 20px;">But don't get too happy.</p>
+        <p class="fade-in delay-3 handwritten" style="font-size: 2.4rem; color: var(--tulip-mid); line-height: 1.3;">I still have a lifetime of messages pending. 😌❤️</p>
+        <p class="fade-in delay-4" style="margin-top:30px; letter-spacing: 4px; font-weight: bold; color: var(--tulip-light);">🌷 END 🌷</p>
+    </div>
+
+    <div id="grand-bouquet-wrapper">
+        <svg viewBox="0 0 320 340" width="100%" height="100%">
+            <!-- BACK PAPER CONE -->
+            <polygon points="100,150 220,150 175,290 145,290" fill="#78593F" />
+            <polygon points="110,140 210,140 170,280 150,280" fill="#8B694C" />
+
+            <!-- BIG & PROMINENT 18-TULIP DOME -->
+            <g transform="translate(160, 190) scale(0.95) translate(-50, -160)">
+                <g transform="translate(-40, -15) rotate(-35, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(-20, -20) rotate(-15, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(0, -25) rotate(0, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(20, -20) rotate(15, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(40, -15) rotate(35, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <!-- Row 2 -->
+                <g transform="translate(-45, 0) rotate(-40, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(-25, -5) rotate(-20, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(-10, -10) rotate(-8, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(10, -10) rotate(8, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(25, -5) rotate(20, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(45, 0) rotate(40, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <!-- Row 3 -->
+                <g transform="translate(-35, 15) rotate(-25, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(-15, 10) rotate(-10, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(0, 5) rotate(0, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(15, 10) rotate(10, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(35, 15) rotate(25, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <!-- Row 4 (Front-most) -->
+                <g transform="translate(-20, 25) rotate(-12, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+                <g transform="translate(20, 25) rotate(12, 50, 160)"><path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/><path d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/><path d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/><path d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/></g>
+            </g>
+
+            <!-- FRONT PAPER CONE -->
+            <path d="M 90,165 L 160,290 L 135,290 Z" fill="#5A3E2B" />
+            <path d="M 230,165 L 160,290 L 185,290 Z" fill="#D4B698" />
+            <path d="M 105,185 L 215,185 L 175,290 L 145,290 Z" fill="#B89370" />
+
+            <!-- PERFECT RIBBON & BOW -->
+            <path d="M 125,230 Q 160,234 195,230 L 191,242 Q 160,246 129,242 Z" fill="#9E3050" />
+            <path d="M 160,234 C 115,200 95,230 135,246 Z" fill="#C64B70" />
+            <path d="M 160,234 C 205,200 225,230 185,246 Z" fill="#C64B70" />
+            <ellipse cx="160" cy="237" rx="6" ry="8" fill="#7A223B" />
+            <path d="M 154,244 Q 135,280 140,290 L 156,275 Z" fill="#9E3050" />
+            <path d="M 166,244 Q 185,280 180,290 L 164,275 Z" fill="#9E3050" />
+
+            <!-- BEAUTIFUL PRESENTING HANDS -->
+            <g>
+                <path d="M 115,225 C 100,210 80,225 88,245 C 95,255 110,250 120,238 Z" fill="url(#skin-grad)" filter="drop-shadow(2px 2px 3px rgba(0,0,0,0.4))" />
+                <path d="M 205,225 C 220,210 240,225 232,245 C 225,255 210,250 200,238 Z" fill="url(#skin-grad)" filter="drop-shadow(-2px 2px 3px rgba(0,0,0,0.4))" />
+            </g>
+        </svg>
+    </div>
+    
+    <div id="secret-tulip" onclick="showSecret()">
+        <svg class="tulip-svg is-bud" viewBox="0 0 100 160" style="width: 50px; height: 80px;">
+            <path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path class="petal petal-center" d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/>
+        </svg>
+    </div>
+
+    <script>
+        const messages = [
+            { text: "I will marry you babyy luuu 🤌" },
+            { text: "Nenu ninne premisthuuuuune untaaa sachedaka baby luuu 💓" },
+            { text: "Nuve na pranam 🥰", effect: "heartbeat" },
+            { text: "I want to be with you always and forever baby luu ♾️" },
+            { text: "I'm obsessed with you totally baby luu 🫠", effect: "wiggle", particles: ['🫠'] },
+            { text: "I'm there for you always come near me and hold my hands and sit and lie down on my shoulder at your peace 🕊️✌️" },
+            { text: "Don't worry about anything" },
+            { text: "Let's be together let's do together and let's rise together ❤️🫂🫂" },
+            { text: "Idhi na pillaaa ra ani garvam ga chepukune feeling better ga feel aye chance ichinanduku Thank you so much love 💕😘", particles: ['🌸', '💖'] },
+            { text: "I will always be grateful for you lyf tym 🥹", subtext: "<span class='handwritten' style='font-size:1.4rem; color:#C64B70;'>thank you ❤️</span>" },
+            { text: "I'm Njoying your love and especially your muddulu a lot 🤌😚", particles: ['💋', '💋'] },
+            { text: "My precious bangaram idhi 🥹🤌", particles: ['✨'] },
+            { text: "Neku prati dantlo thodu prati daniki dairyam support ga nenu untanu idhi na promise 🤌" },
+            { text: "I will always be your biggest strength 💖💪" },
+            { text: "I Love you so much so deep so confident so true so emotional ❤️❤️😭🤩", particles: ['🌷', '🌸', '❤️'] },
+            { text: "I want to subscribe you for my lyf tym babe 😘🫶", extraHTML: "<button class='fake-sub'>SUBSCRIBED ✓</button><p style='font-size:0.8rem; margin-top:5px; color:#555;'>No cancellation available. 😂❤️</p>" },
+            { text: "Kiccchiiii babyy luuuu 😘💋", particles: ['🌷', '💋'] },
+            { text: "Ummmmmmmmmmmahhhh 💋💋💋<br><br>My kiss miss baby 💋😘", isFinale: true }
+        ];
+
+        let currentIndex = 0;
+        let isBloomed = false;
+
+        function getActiveTulipHTML(isBud = true, extraClass = '') {
+            let svgClass = isBud ? 'is-bud' : 'is-bloom';
+            return `
+            <svg class="tulip-svg ${svgClass} ${extraClass}" viewBox="0 0 100 160">
+                <path d="M50,160 Q45,100 50,60" stroke="url(#stem-grad)" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <path class="leaf" d="M50,140 Q15,100 30,60 Q40,90 50,120" fill="url(#stem-grad)" />
+                <path class="leaf" d="M50,150 Q85,110 70,70 Q60,100 50,130" fill="url(#stem-grad)" />
+                <path class="petal petal-center" d="M30,60 C30,30 50,15 50,15 C50,15 70,30 70,60 C60,75 40,75 30,60" fill="url(#petal-dark)"/>
+                <path class="petal petal-left" d="M25,55 C25,25 45,20 50,35 C45,60 35,70 25,55" fill="url(#petal-light)"/>
+                <path class="petal petal-right" d="M75,55 C75,25 55,20 50,35 C55,60 65,70 75,55" fill="url(#petal-light)"/>
+                <path class="petal petal-front" d="M35,65 C35,35 65,35 65,65 C55,80 45,80 35,65" fill="url(#petal-light)"/>
+            </svg>`;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('active-tulip-container').innerHTML = getActiveTulipHTML(true);
+        });
+
+        function switchScreen(hideId, showId) {
+            document.getElementById(hideId).classList.remove('active');
+            setTimeout(() => { document.getElementById(showId).classList.add('active'); }, 800);
+        }
+
+        function goToRule() {
+            createFallingPetals(5, ['✨']); 
+            switchScreen('scene-opening', 'scene-rule');
+        }
+
+        function startMessages() {
+            switchScreen('scene-rule', 'scene-messages');
+            setTimeout(loadCurrentMessage, 500);
+        }
+
+        function loadCurrentMessage() {
+            isBloomed = false;
+            let msg = messages[currentIndex];
+            
+            if (currentIndex === 17) {
+                document.getElementById('msg-counter').innerHTML = "18 / 18<br><span style='font-size:1.1rem; font-family:Playfair Display, serif; margin-top:3px; display:block;'>One last tulip, Kannamma… 🌷</span>";
+            } else {
+                document.getElementById('msg-counter').innerText = `${(currentIndex + 1).toString().padStart(2, '0')} / 18`;
+            }
+            
+            document.getElementById('msg-text').innerHTML = "";
+            document.getElementById('msg-text').style.opacity = 0;
+            document.getElementById('msg-extra').innerHTML = "";
+            
+            let extraClass = msg.effect ? `effect-${msg.effect}` : '';
+            document.getElementById('active-tulip-container').innerHTML = getActiveTulipHTML(true, extraClass);
+            
+            document.getElementById('next-btn').style.opacity = 0;
+            document.getElementById('next-btn').style.pointerEvents = "none";
+        }
+
+        function bloomTulip() {
+            if (isBloomed) return;
+            isBloomed = true;
+            document.querySelector('#active-tulip-container .tulip-svg').style.pointerEvents = "none";
+
+            let msg = messages[currentIndex];
+            let activeSvg = document.querySelector('#active-tulip-container .tulip-svg');
+            activeSvg.classList.remove('is-bud');
+            activeSvg.classList.add('is-bloom');
+
+            if (msg.particles) createFallingPetals(msg.particles.length * 2, msg.particles);
+            else createFallingPetals(2, ['🌸']);
+
+            setTimeout(() => {
+                document.getElementById('msg-text').innerHTML = msg.text;
+                document.getElementById('msg-text').style.opacity = 1;
+                
+                if (msg.subtext) setTimeout(() => { document.getElementById('msg-extra').innerHTML = msg.subtext; }, 500);
+                if (msg.extraHTML) setTimeout(() => { document.getElementById('msg-extra').innerHTML = msg.extraHTML; }, 500);
+
+                let mini = document.createElement('div');
+                mini.className = 'mini-tulip';
+                mini.innerHTML = getActiveTulipHTML(false);
+                let indexOffset = currentIndex - 8.5;
+                let angle = indexOffset * 4; 
+                let yOffset = Math.abs(indexOffset) * 2; 
+                mini.style.setProperty('--rot', angle + 'deg');
+                mini.style.setProperty('--dy', yOffset + 'px');
+                document.getElementById('bouquet-tray').appendChild(mini);
+
+                setTimeout(() => {
+                    if (currentIndex === 17) {
+                        setTimeout(triggerFinale, 3000); 
+                    } else {
+                        let nextBtn = document.getElementById('next-btn');
+                        nextBtn.style.opacity = 1;
+                        nextBtn.style.pointerEvents = "auto";
+                    }
+                }, 1000);
+
+            }, 600);
+        }
+
+        function nextMessage() {
+            let nextBtn = document.getElementById('next-btn');
+            nextBtn.style.pointerEvents = "none";
+            nextBtn.style.opacity = 0;
+            
+            if (currentIndex < 17) currentIndex++;
+
+            document.getElementById('msg-text').style.opacity = 0;
+            document.getElementById('msg-extra').innerHTML = "";
+            document.getElementById('active-tulip-container').innerHTML = "";
+            
+            setTimeout(() => {
+                loadCurrentMessage();
+            }, 500);
+        }
+
+        function triggerFinale() {
+            document.getElementById('scene-messages').classList.remove('active');
+            document.body.classList.add('blackout');
+            
+            setTimeout(() => {
+                let layer1 = document.getElementById('finale-text-1');
+                let layer2 = document.getElementById('finale-text-2');
+                let layer3 = document.getElementById('finale-text-3');
+                let layer4 = document.getElementById('finale-text-4');
+
+                layer1.classList.add('active');
+                
+                setTimeout(() => {
+                    layer1.classList.remove('active');
+                    setTimeout(() => {
+                        layer2.classList.add('active');
+                        setTimeout(() => {
+                            layer2.classList.remove('active');
+                            setTimeout(() => {
+                                document.body.classList.add('finale-mode');
+                                layer3.classList.add('active');
+                                
+                                setTimeout(() => {
+                                    layer3.classList.remove('active');
+                                    setTimeout(() => {
+                                        layer4.classList.add('active');
+                                        
+                                        setTimeout(() => { 
+                                            let secret = document.getElementById('secret-tulip');
+                                            secret.style.opacity = 1; 
+                                            secret.style.pointerEvents = "auto";
+                                        }, 4000);
+                                        
+                                    }, 1000); 
+                                    
+                                }, 4000); 
+                                
+                            }, 500); 
+                            
+                        }, 3500); 
+                        
+                    }, 500); 
+                    
+                }, 3500); 
+                
+            }, 1500); 
+        }
+
+        function showSecret() {
+            document.getElementById('secret-tulip').style.pointerEvents = "none";
+            document.getElementById('secret-tulip').style.opacity = 0;
+            document.getElementById('finale-text-4').classList.remove('active');
+            document.getElementById('grand-bouquet-wrapper').style.opacity = 0;
+            
+            setTimeout(() => { document.getElementById('scene-secret').classList.add('active'); }, 800);
+        }
+
+        function createFallingPetals(amount, array) {
+            for (let i = 0; i < amount; i++) {
+                let petal = document.createElement('div');
+                petal.className = 'particle';
+                petal.innerText = array[Math.floor(Math.random() * array.length)];
+                petal.style.left = (Math.random() * 80 + 10) + 'vw';
+                petal.style.top = (Math.random() * 10 + 20) + 'vh';
+                petal.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                document.body.appendChild(petal);
+                setTimeout(() => { petal.remove(); }, 6000);
+            }
+        }
+    </script>
+</body>
+</html>
